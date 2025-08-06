@@ -1,0 +1,109 @@
+import { useEffect } from 'react';
+import { useAuthStore } from '../stores/authStore';
+import { authService } from '../services/auth/authService';
+
+export const useAuth = () => {
+  const { 
+    user, 
+    isAuthenticated, 
+    isLoading, 
+    error, 
+    setUser, 
+    setLoading, 
+    setError, 
+    logout: logoutStore 
+  } = useAuthStore();
+
+  // Initialize auth state on mount
+  useEffect(() => {
+    const initializeAuth = async () => {
+      if (authService.isAuthenticated()) {
+        setLoading(true);
+        try {
+          const user = await authService.getProfile();
+          setUser(user);
+        } catch (error) {
+          // Token might be expired, try to refresh
+          try {
+            await authService.refreshToken();
+            const user = await authService.getProfile();
+            setUser(user);
+          } catch (refreshError) {
+            // Refresh failed, clear tokens and logout
+            await authService.logout();
+            logoutStore();
+          }
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    initializeAuth();
+  }, [setUser, setLoading, logoutStore]);
+
+  const login = async (email: string, password: string) => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await authService.login({ email, password });
+      setUser(response.user);
+      return response;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Login failed';
+      setError(message);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const register = async (email: string, password: string, name: string) => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await authService.register({ email, password, name });
+      setUser(response.user);
+      return response;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Registration failed';
+      setError(message);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    setLoading(true);
+    
+    try {
+      await authService.logout();
+      logoutStore();
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Force logout even if API call fails
+      logoutStore();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginWithGoogle = () => {
+    authService.initiateGoogleAuth();
+  };
+
+  return {
+    user,
+    isAuthenticated,
+    isLoading,
+    error,
+    login,
+    register,
+    logout,
+    loginWithGoogle,
+    setError,
+  };
+};
