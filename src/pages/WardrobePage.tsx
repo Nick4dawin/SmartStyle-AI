@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useWardrobeStore } from '../stores/wardrobeStore';
 import { Navigation } from '../components/layout/Navigation';
+import { MobileBottomBar } from '../components/layout/MobileBottomBar';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { WardrobeGrid } from '../components/wardrobe/WardrobeGrid';
 import { WardrobeFilters } from '../components/wardrobe/WardrobeFilters';
 import { SearchBar } from '../components/wardrobe/SearchBar';
@@ -9,6 +11,7 @@ import { ClothingItemDetail } from '../components/wardrobe/ClothingItemDetail';
 import { ClothingItemForm } from '../components/wardrobe/ClothingItemForm';
 import { Model3DViewer } from '../components/3d/Model3DViewer';
 import { Button } from '../components/ui/Button';
+import { setGlobalAddManuallyHandler, setGlobalImageSelectedHandler } from '../components/layout/FloatingAddButton';
 import type { ClothingItem } from '../types';
 
 export const WardrobePage: React.FC = () => {
@@ -41,6 +44,28 @@ export const WardrobePage: React.FC = () => {
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
+
+  // Set up global handlers for floating button
+  useEffect(() => {
+    setGlobalAddManuallyHandler(() => {
+      setEditingItem(null);
+      setShowEditModal(true);
+    });
+
+    setGlobalImageSelectedHandler((file: File, source: 'camera' | 'gallery') => {
+      console.log('Wardrobe - Image selected:', file.name, 'from', source);
+      // TODO: Handle image upload for wardrobe item
+      // For now, just open the add item form
+      setEditingItem(null);
+      setShowEditModal(true);
+    });
+
+    // Cleanup on unmount
+    return () => {
+      setGlobalAddManuallyHandler(null);
+      setGlobalImageSelectedHandler(null);
+    };
+  }, []);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -114,7 +139,7 @@ export const WardrobePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Navigation />
       
       {/* Header */}
@@ -129,23 +154,6 @@ export const WardrobePage: React.FC = () => {
                 {pagination?.total || 0} items in your collection
               </p>
             </div>
-            <Button
-              onClick={() => {
-                setEditingItem(null);
-                setShowEditModal(true);
-              }}
-              className="bg-primary text-white hover:bg-primary/90"
-            >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add Item
-            </Button>
           </div>
 
           {/* Search Bar */}
@@ -189,14 +197,16 @@ export const WardrobePage: React.FC = () => {
         )}
 
         {/* Items Grid */}
-        <WardrobeGrid
-          items={items}
-          loading={isLoading}
-          onItemClick={handleItemClick}
-          onItemEdit={handleItemEdit}
-          onItemDelete={handleItemDelete}
-          onView3D={handleView3D}
-        />
+        <ErrorBoundary>
+          <WardrobeGrid
+            items={items}
+            loading={isLoading}
+            onItemClick={handleItemClick}
+            onItemEdit={handleItemEdit}
+            onItemDelete={handleItemDelete}
+            onView3D={handleView3D}
+          />
+        </ErrorBoundary>
 
         {/* Load More Button */}
         {pagination?.hasNext && (
@@ -294,6 +304,8 @@ export const WardrobePage: React.FC = () => {
           fallbackImageUrl={viewing3DItem.images.front}
         />
       )}
+
+      <MobileBottomBar />
     </div>
   );
 };

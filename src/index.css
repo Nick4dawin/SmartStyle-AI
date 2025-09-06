@@ -74,4 +74,15 @@
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     border: 1px solid #E0E0E0;
   }
+  
+  /* Mobile-specific styles */
+  @media (max-width: 768px) {
+    .mobile-safe-area {
+      padding-bottom: 80px; /* Space for bottom navigation */
+    }
+    
+    .mobile-content {
+      padding-bottom: 100px; /* Extra space for floating buttons */
+    }
+  }
 }

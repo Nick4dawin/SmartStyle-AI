@@ -3,30 +3,36 @@ import passport from '../config/passport.js';
 import { AuthController } from '../controllers/authController.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { validateRegister, validateLogin, handleValidationErrors } from '../middleware/validation.js';
-import { authLimiter } from '../middleware/rateLimiter.js';
+import { authLimiter, tokenLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 const authController = new AuthController();
 
-// Apply rate limiting to all auth routes
-router.use(authLimiter);
-
-// Custom authentication routes
+// Custom authentication routes with appropriate rate limiting
 router.post('/register', 
+  authLimiter,
   validateRegister, 
   handleValidationErrors, 
   authController.register.bind(authController)
 );
 
 router.post('/login', 
+  authLimiter,
   validateLogin, 
   handleValidationErrors, 
   authController.login.bind(authController)
 );
 
-router.post('/refresh', authController.refreshToken.bind(authController));
+// Use more lenient rate limiting for token operations
+router.post('/refresh', 
+  tokenLimiter,
+  authController.refreshToken.bind(authController)
+);
 
-router.post('/logout', authController.logout.bind(authController));
+router.post('/logout', 
+  tokenLimiter,
+  authController.logout.bind(authController)
+);
 
 // Google OAuth routes (only if configured)
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;

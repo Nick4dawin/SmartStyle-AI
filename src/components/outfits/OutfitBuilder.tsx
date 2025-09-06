@@ -64,14 +64,14 @@ export const OutfitBuilder: React.FC<OutfitBuilderProps> = ({
 
   // Fetch wardrobe items
   useEffect(() => {
-    if (isOpen && wardrobeItems.length === 0) {
+    if (isOpen && (wardrobeItems?.length || 0) === 0) {
       fetchItems();
     }
-  }, [isOpen, wardrobeItems.length, fetchItems]);
+  }, [isOpen, wardrobeItems?.length, fetchItems]);
 
   // Update selected items when current outfit changes
   useEffect(() => {
-    if (currentOutfit) {
+    if (currentOutfit && wardrobeItems) {
       const selected = wardrobeItems.filter(item => 
         currentOutfit.items.includes(item._id)
       );
@@ -81,7 +81,7 @@ export const OutfitBuilder: React.FC<OutfitBuilderProps> = ({
 
   // Filter wardrobe items
   useEffect(() => {
-    let filtered = wardrobeItems;
+    let filtered = wardrobeItems || [];
 
     // Filter by category
     if (activeCategory !== 'all') {
@@ -129,9 +129,41 @@ export const OutfitBuilder: React.FC<OutfitBuilderProps> = ({
     onClose();
   };
 
-  const categories = ['all', ...Array.from(new Set(wardrobeItems.map(item => item.type)))];
+  const categories = ['all', ...Array.from(new Set((wardrobeItems || []).map(item => item.type)))];
 
   if (!currentOutfit) return null;
+
+  // Show loading state while wardrobe items are being fetched
+  if (wardrobeLoading && (!wardrobeItems || wardrobeItems.length === 0)) {
+    return (
+      <AnimatePresence>
+        {isOpen && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50"
+              onClick={onClose}
+            />
+            <div className="flex min-h-full items-center justify-center p-md">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                className="relative bg-white rounded-lg shadow-elevated max-w-md w-full p-lg"
+              >
+                <div className="text-center">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                  <p className="text-secondary">Loading wardrobe items...</p>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
+    );
+  }
 
   return (
     <AnimatePresence>

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useOutfitStore } from '../stores/outfitStore';
 import { Navigation } from '../components/layout/Navigation';
+import { MobileBottomBar } from '../components/layout/MobileBottomBar';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { OutfitGrid } from '../components/outfits/OutfitGrid';
 import { OutfitBuilder } from '../components/outfits/OutfitBuilder';
 import { OutfitFilters } from '../components/outfits/OutfitFilters';
@@ -10,6 +12,7 @@ import { OutfitEditModal } from '../components/outfits/OutfitEditModal';
 import { OutfitShareModal } from '../components/outfits/OutfitShareModal';
 import { SearchBar } from '../components/wardrobe/SearchBar';
 import { Button } from '../components/ui/Button';
+import { setGlobalAddManuallyHandler, setGlobalImageSelectedHandler } from '../components/layout/FloatingAddButton';
 import type { Outfit } from '../types';
 
 export const OutfitsPage: React.FC = () => {
@@ -46,6 +49,26 @@ export const OutfitsPage: React.FC = () => {
   useEffect(() => {
     fetchOutfits();
   }, [fetchOutfits]);
+
+  // Set up global handlers for floating button
+  useEffect(() => {
+    setGlobalAddManuallyHandler(() => {
+      setShowOutfitBuilder(true);
+    });
+
+    setGlobalImageSelectedHandler((file: File, source: 'camera' | 'gallery') => {
+      console.log('Outfits - Image selected:', file.name, 'from', source);
+      // TODO: Handle image upload for outfit creation
+      // For now, just open the outfit builder
+      setShowOutfitBuilder(true);
+    });
+
+    // Cleanup on unmount
+    return () => {
+      setGlobalAddManuallyHandler(null);
+      setGlobalImageSelectedHandler(null);
+    };
+  }, []);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -118,7 +141,7 @@ export const OutfitsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Navigation />
       
       {/* Header */}
@@ -240,17 +263,19 @@ export const OutfitsPage: React.FC = () => {
         {viewMode === 'grid' ? (
           <>
             {/* Outfits Grid */}
-            <OutfitGrid
-              outfits={outfits}
-              loading={isLoading}
-              onOutfitClick={handleOutfitClick}
-              onOutfitEdit={handleOutfitEdit}
-              onOutfitDelete={handleOutfitDelete}
-              onOutfitDuplicate={handleOutfitDuplicate}
-              onMarkAsWorn={handleMarkAsWorn}
-              onPlanOutfit={handlePlanOutfit}
-              onOutfitShare={handleOutfitShare}
-            />
+            <ErrorBoundary>
+              <OutfitGrid
+                outfits={outfits}
+                loading={isLoading}
+                onOutfitClick={handleOutfitClick}
+                onOutfitEdit={handleOutfitEdit}
+                onOutfitDelete={handleOutfitDelete}
+                onOutfitDuplicate={handleOutfitDuplicate}
+                onMarkAsWorn={handleMarkAsWorn}
+                onPlanOutfit={handlePlanOutfit}
+                onOutfitShare={handleOutfitShare}
+              />
+            </ErrorBoundary>
 
             {/* Load More Button */}
             {pagination?.hasNext && (
@@ -388,6 +413,8 @@ export const OutfitsPage: React.FC = () => {
           </motion.div>
         </div>
       )}
+
+      <MobileBottomBar />
     </div>
   );
 };

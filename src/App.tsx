@@ -4,8 +4,10 @@ import { LandingPage } from './pages/LandingPage';
 import { HomePage } from './pages/HomePage';
 import { WardrobePage } from './pages/WardrobePage';
 import { OutfitsPage } from './pages/OutfitsPage';
+import { AIRecommendationsPage } from './pages/AIRecommendationsPage';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { PublicRoute } from './components/auth/PublicRoute';
+import { FloatingAddButton } from './components/layout/FloatingAddButton';
 
 function App() {
   return (
@@ -50,10 +52,20 @@ function App() {
               </ProtectedRoute>
             } 
           />
+          <Route 
+            path="/ai-recommendations" 
+            element={
+              <ProtectedRoute>
+                <AIRecommendationsPage />
+              </ProtectedRoute>
+            } 
+          />
           
           {/* Catch all route */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        
+        <FloatingAddButton />
       </div>
     </Router>
   );

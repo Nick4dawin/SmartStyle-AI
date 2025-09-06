@@ -9,61 +9,78 @@ import type {
 } from '../../types';
 
 export class AuthService {
-  async register(data: RegisterRequest): Promise<AuthResponse> {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/register', data);
-    
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Registration failed');
-    }
+  private refreshPromise: Promise<AuthTokens> | null = null;
+  private lastRefreshAttempt = 0;
+  private readonly REFRESH_COOLDOWN = 5000; // 5 seconds cooldown between refresh attempts
 
-    // Store tokens
-    this.storeTokens(response.data.tokens);
+  async register(data: RegisterRequest): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/register', data);
     
-    return response.data;
+    // Store tokens
+    this.storeTokens(response.tokens);
+    
+    return response;
   }
 
   async login(data: LoginRequest): Promise<AuthResponse> {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', data);
+    const response = await apiClient.post<AuthResponse>('/auth/login', data);
     
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Login failed');
-    }
-
     // Store tokens
-    this.storeTokens(response.data.tokens);
+    this.storeTokens(response.tokens);
     
-    return response.data;
+    return response;
   }
 
   async refreshToken(): Promise<AuthTokens> {
+    // Prevent multiple simultaneous refresh attempts
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    // Check cooldown period
+    const now = Date.now();
+    if (now - this.lastRefreshAttempt < this.REFRESH_COOLDOWN) {
+      throw new Error('Token refresh on cooldown');
+    }
+
     const refreshToken = localStorage.getItem('refreshToken');
     
     if (!refreshToken) {
       throw new Error('No refresh token available');
     }
 
-    const response = await apiClient.post<ApiResponse<{ tokens: AuthTokens }>>('/auth/refresh', {
-      refreshToken,
-    });
-    
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Token refresh failed');
-    }
+    this.lastRefreshAttempt = now;
+    this.refreshPromise = this.performRefresh(refreshToken);
 
-    // Store new tokens
-    this.storeTokens(response.data.tokens);
-    
-    return response.data.tokens;
+    try {
+      const result = await this.refreshPromise;
+      return result;
+    } finally {
+      this.refreshPromise = null;
+    }
+  }
+
+  private async performRefresh(refreshToken: string): Promise<AuthTokens> {
+    try {
+      const response = await apiClient.post<{ tokens: AuthTokens }>('/auth/refresh', {
+        refreshToken,
+      });
+      
+      // Store new tokens
+      this.storeTokens(response.tokens);
+      
+      return response.tokens;
+    } catch (error) {
+      // If refresh fails, clear tokens to prevent infinite loops
+      this.clearTokens();
+      throw error;
+    }
   }
 
   async getProfile(): Promise<User> {
-    const response = await apiClient.get<ApiResponse<{ user: User }>>('/auth/profile');
+    const response = await apiClient.get<{ user: User }>('/auth/profile');
     
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to get profile');
-    }
-    
-    return response.data.user;
+    return response.user;
   }
 
   async logout(): Promise<void> {
@@ -100,7 +117,7 @@ export class AuthService {
     localStorage.setItem('refreshToken', tokens.refreshToken);
   }
 
-  private clearTokens(): void {
+  clearTokens(): void {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
   }

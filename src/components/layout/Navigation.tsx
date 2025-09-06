@@ -51,6 +51,16 @@ export const Navigation: React.FC = () => {
               >
                 Outfits
               </Link>
+              <Link
+                to="/ai-recommendations"
+                className={`text-sm font-medium transition-colors duration-200 ${
+                  isActive('/ai-recommendations')
+                    ? 'text-primary border-b-2 border-accent pb-4 -mb-4'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                AI Style
+              </Link>
             </nav>
           </div>
           

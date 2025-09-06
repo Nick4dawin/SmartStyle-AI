@@ -3,7 +3,7 @@ import type { Outfit } from '../../types';
 import { OutfitCard } from './OutfitCard';
 
 interface OutfitGridProps {
-  outfits: Outfit[];
+  outfits?: Outfit[];
   loading?: boolean;
   onOutfitClick?: (outfit: Outfit) => void;
   onOutfitEdit?: (outfit: Outfit) => void;
@@ -15,7 +15,7 @@ interface OutfitGridProps {
 }
 
 export const OutfitGrid: React.FC<OutfitGridProps> = ({
-  outfits,
+  outfits = [],
   loading = false,
   onOutfitClick,
   onOutfitEdit,
@@ -38,7 +38,7 @@ export const OutfitGrid: React.FC<OutfitGridProps> = ({
     );
   }
 
-  if (outfits.length === 0) {
+  if (!outfits || outfits.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-xl text-center">
         <div className="w-24 h-24 bg-border rounded-full flex items-center justify-center mb-lg">

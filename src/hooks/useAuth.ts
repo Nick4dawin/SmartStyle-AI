@@ -1,6 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { authService } from '../services/auth/authService';
+
+// Global flag to prevent multiple initialization attempts
+let isInitializing = false;
+let hasInitialized = false;
 
 export const useAuth = () => {
   const { 
@@ -14,28 +18,45 @@ export const useAuth = () => {
     logout: logoutStore 
   } = useAuthStore();
 
-  // Initialize auth state on mount
+  const initRef = useRef(false);
+
+  // Initialize auth state on mount - only once globally
   useEffect(() => {
+    if (initRef.current || hasInitialized || isInitializing) {
+      return;
+    }
+
+    initRef.current = true;
+    isInitializing = true;
+
     const initializeAuth = async () => {
       if (authService.isAuthenticated()) {
         setLoading(true);
         try {
           const user = await authService.getProfile();
           setUser(user);
+          hasInitialized = true;
         } catch (error) {
-          // Token might be expired, try to refresh
+          // Token might be expired, try to refresh once
           try {
             await authService.refreshToken();
             const user = await authService.getProfile();
             setUser(user);
+            hasInitialized = true;
           } catch (refreshError) {
-            // Refresh failed, clear tokens and logout
-            await authService.logout();
+            // Refresh failed, clear tokens and logout silently
+            console.warn('Token refresh failed during initialization:', refreshError);
+            authService.clearTokens();
             logoutStore();
+            hasInitialized = true;
           }
         } finally {
           setLoading(false);
+          isInitializing = false;
         }
+      } else {
+        isInitializing = false;
+        hasInitialized = true;
       }
     };
 

@@ -3,7 +3,7 @@ import type { ClothingItem } from '../../types';
 import { ClothingCard } from './ClothingCard';
 
 interface WardrobeGridProps {
-  items: ClothingItem[];
+  items?: ClothingItem[];
   loading?: boolean;
   onItemClick?: (item: ClothingItem) => void;
   onItemEdit?: (item: ClothingItem) => void;
@@ -12,7 +12,7 @@ interface WardrobeGridProps {
 }
 
 export const WardrobeGrid: React.FC<WardrobeGridProps> = ({
-  items,
+  items = [],
   loading = false,
   onItemClick,
   onItemEdit,
@@ -32,7 +32,7 @@ export const WardrobeGrid: React.FC<WardrobeGridProps> = ({
     );
   }
 
-  if (items.length === 0) {
+  if (!items || items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-xl text-center">
         <div className="w-24 h-24 bg-border rounded-full flex items-center justify-center mb-lg">
